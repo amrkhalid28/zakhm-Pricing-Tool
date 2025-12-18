@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>أداة تسعير الخدمات الرقمية | زخم</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'brand-black': '#000000',
+                        'brand-dark': '#0a0a0a',
+                        'brand-purple': '#8B5CF6',
+                        'brand-purple-dark': '#6D28D9', 
+                        'text-main': '#ffffff',
+                        'text-muted': '#a1a1aa',
+                        'highlight-green': '#10B981', 
+                    },
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root { font-family: 'Cairo', sans-serif; }
+        body {
+            background-color: #000000;
+            color: #ffffff;
+            transition: all 0.3s ease;
+            margin: 0;
+            padding: 0;
+        }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-thumb { background: #8B5CF6; border-radius: 10px; }
+        ::-webkit-scrollbar-track { background: #0a0a0a; }
+
+        .month-card {
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid rgba(139, 92, 246, 0.1);
+            background: linear-gradient(145deg, #0a0a0a 0%, #111111 100%);
+        }
+        .month-card:hover {
+            transform: translateY(-8px);
+            border-color: #8B5CF6;
+            box-shadow: 0 20px 40px rgba(139, 92, 246, 0.15);
+        }
+
+        input[type="checkbox"] {
+            appearance: none;
+            width: 1.4rem;
+            height: 1.4rem;
+            border: 2px solid #8B5CF6;
+            border-radius: 6px;
+            background: transparent;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s;
+        }
+        input[type="checkbox"]:checked { 
+            background: #8B5CF6; 
+            border-color: #8B5CF6;
+        }
+        input[type="checkbox"]:checked::after {
+            content: '✓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-weight: 900;
+            font-size: 0.9rem;
+        }
+
+        @media print {
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="sticky top-0 bg-brand-black/80 backdrop-blur-xl shadow-2xl p-4 z-50 no-print border-b border-brand-purple/20">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-4">
+                <div class="flex flex-col sm:flex-row sm:items-baseline gap-2">
+                    <h1 class="text-2xl font-black text-text-main tracking-tight">أداة تسعير الخدمات</h1>
+                    <a href="https://zakhm.sa/" target="_blank" class="text-3xl font-black text-brand-purple hover:text-white transition-all flex items-center gap-1 group">
+                        زخم
+                    </a>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-4 w-full md:w-auto">
+                <div class="bg-brand-dark px-5 py-2 rounded-2xl border border-brand-purple/30 shadow-inner">
+                    <span class="text-[10px] text-text-muted block font-bold uppercase tracking-tighter">إجمالي العقد التقديري</span>
+                    <span id="grand-total-display" class="text-xl font-black text-highlight-green">0 ر.س</span>
+                </div>
+                <button onclick="generateQuotation()" class="bg-brand-purple hover:bg-brand-purple-dark text-white font-black py-3 px-8 rounded-2xl shadow-lg shadow-brand-purple/20 transition-all transform hover:scale-105 active:scale-95 flex items-center gap-2 cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    عرض سعر نهائي
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto p-6 min-h-screen">
+        <div id="alert-box" class="fixed top-24 left-1/2 -translate-x-1/2 z-[60] opacity-0 transition-all duration-500 pointer-events-none">
+            <div class="bg-brand-purple text-white px-8 py-3 rounded-full shadow-2xl font-bold border border-white/20">
+                <span id="alert-msg"></span>
+            </div>
+        </div>
+
+        <div id="months-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-12"></div>
+
+        <div class="flex flex-col items-center gap-6 no-print pb-20">
+            <button onclick="addNewMonth()" id="add-btn" class="group relative bg-brand-purple/5 hover:bg-brand-purple/10 text-brand-purple border-2 border-dashed border-brand-purple/40 py-5 px-12 rounded-3xl transition-all duration-300 w-full max-w-md cursor-pointer">
+                <span class="text-lg font-bold flex items-center justify-center gap-3">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                    إضافة شهر جديد للعقد
+                </span>
+            </button>
+            <p class="text-text-muted text-sm font-medium">نظام تسعير ذكي مرن • زخم</p>
+        </div>
+    </main>
+
+    <script>
+        const SERVICES = [
+            { id: 'salla', name: 'إنشاء متجر (سلة / زد)', single: 2000, bundle: 1300 },
+            { id: 'wordpress', name: 'إنشاء موقع ووردبريس', single: 2600, bundle: 1300 },
+            { id: 'uiux', name: 'UI/UX - تحسين الواجهات', single: 1700, bundle: 1000 },
+            { id: 'ads', name: 'إدارة حملات إعلانية (MB)', single: 2000, bundle: 1500 },
+            { id: 'seo', name: 'تحسين محركات البحث (SEO)', single: 2000, bundle: 1500 },
+            { id: 'social', name: 'إدارة منصات التواصل', single: 1600, bundle: 1000 },
+            { id: 'cro', name: 'تحسين معدل التحويل (CRO)', single: 800, bundle: 500 },
+            { id: 'landing', name: 'تصميم صفحة هبوط', single: 1500, bundle: 1000 },
+            { id: 'branding', name: 'تطوير هوية العلامة', single: 3500, bundle: 2000 }
+        ];
+
+        let state = [{}];
+
+        function showAlert(msg) {
+            const box = document.getElementById('alert-box');
+            document.getElementById('alert-msg').innerText = msg;
+            box.classList.remove('opacity-0');
+            box.classList.add('opacity-100');
+            setTimeout(() => {
+                box.classList.add('opacity-0');
+                box.classList.remove('opacity-100');
+            }, 2500);
+        }
+
+        function toggleService(mIdx, sId) {
+            if (state[mIdx][sId]) delete state[mIdx][sId];
+            else state[mIdx][sId] = true;
+            render();
+        }
+
+        function addNewMonth() {
+            if (state.length < 12) {
+                state.push({});
+                render();
+                showAlert(`تم إضافة الشهر ${state.length}`);
+            }
+        }
+
+        function removeMonth(idx) {
+            if (state.length > 1) {
+                state.splice(idx, 1);
+                render();
+                showAlert("تم حذف الشهر");
+            }
+        }
+
+        function getMonthLabel(n) {
+            const labels = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع", "العاشر", "الحادي عشر", "الثاني عشر"];
+            return labels[n-1] || n;
+        }
+
+        function render() {
+            const grid = document.getElementById('months-grid');
+            grid.innerHTML = '';
+            let grandTotal = 0;
+
+            state.forEach((selections, mIdx) => {
+                const card = document.createElement('div');
+                card.className = 'month-card rounded-[2.5rem] p-8 relative overflow-hidden flex flex-col';
+                const selectedCount = Object.keys(selections).length;
+                let monthTotal = 0;
+                let monthSavings = 0;
+
+                const servicesHtml = SERVICES.map(s => {
+                    const isSelected = !!selections[s.id];
+                    let price = isSelected ? (selectedCount > 1 ? s.bundle : s.single) : s.single;
+                    if (isSelected) {
+                        monthTotal += price;
+                        if (selectedCount > 1) monthSavings += (s.single - s.bundle);
+                    }
+                    return `
+                        <div class="flex items-center justify-between py-3 border-b border-white/5 group transition-colors hover:bg-white/5 -mx-2 px-2 rounded-lg">
+                            <label class="flex items-center gap-4 cursor-pointer flex-grow">
+                                <input type="checkbox" ${isSelected ? 'checked' : ''} onchange="toggleService(${mIdx}, '${s.id}')">
+                                <span class="text-sm font-semibold ${isSelected ? 'text-white' : 'text-text-muted'}">${s.name}</span>
+                            </label>
+                            <span class="text-xs font-black ${isSelected ? 'text-brand-purple' : 'text-text-muted/30'}">
+                                ${price.toLocaleString()} ر.س
+                            </span>
+                        </div>
+                    `;
+                }).join('');
+
+                grandTotal += monthTotal;
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-8">
+                        <div>
+                            <h2 class="text-white font-black text-2xl tracking-tighter">الشهر ${getMonthLabel(mIdx + 1)}</h2>
+                            <div class="w-12 h-1 bg-brand-purple mt-2 rounded-full"></div>
+                        </div>
+                        ${state.length > 1 ? `<button onclick="removeMonth(${mIdx})" class="text-text-muted hover:text-red-500 p-2 cursor-pointer transition-colors"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button>` : ''}
+                    </div>
+                    <div class="space-y-1 mb-8 flex-grow">${servicesHtml}</div>
+                    <div class="mt-auto">
+                        ${monthSavings > 0 ? `<div class="flex justify-between text-[11px] mb-2 px-1"><span class="text-text-muted font-bold">وفرت مع زخم:</span><span class="text-highlight-green font-black">-${monthSavings.toLocaleString()} ر.س</span></div>` : ''}
+                        <div class="bg-brand-black/40 rounded-3xl p-5 border border-white/10 flex justify-between items-center transition-all">
+                            <span class="text-xs font-bold text-text-muted">صافي الشهر</span>
+                            <span class="text-2xl font-black text-white">${monthTotal.toLocaleString()} <span class="text-xs text-brand-purple font-normal">ر.س</span></span>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+            document.getElementById('grand-total-display').innerText = grandTotal.toLocaleString() + ' ر.س';
+        }
+
+        function generateQuotation() {
+            let grandTotal = 0;
+            let totalSavings = 0;
+            let content = '';
+
+            state.forEach((selections, idx) => {
+                const selectedCount = Object.keys(selections).length;
+                if (selectedCount === 0) return;
+
+                let monthTotal = 0;
+                let monthServices = '';
+
+                SERVICES.forEach(s => {
+                    if (selections[s.id]) {
+                        let price = selectedCount > 1 ? s.bundle : s.single;
+                        monthTotal += price;
+                        if (selectedCount > 1) totalSavings += (s.single - s.bundle);
+                        monthServices += `<tr><td style="padding: 10px; border-bottom: 1px solid #eee;">${s.name}</td><td style="padding: 10px; border-bottom: 1px solid #eee; text-align: left;">${price.toLocaleString()} ر.س</td></tr>`;
+                    }
+                });
+
+                grandTotal += monthTotal;
+                content += `
+                    <div style="margin-bottom: 30px; border: 1px solid #8B5CF6; border-radius: 15px; padding: 20px;">
+                        <h3 style="color: #8B5CF6; margin-top: 0;">الشهر ${getMonthLabel(idx+1)}</h3>
+                        <table style="width: 100%; border-collapse: collapse;">
+                            ${monthServices}
+                            <tr>
+                                <td style="padding: 15px 10px; font-weight: bold;">إجمالي الشهر</td>
+                                <td style="padding: 15px 10px; text-align: left; font-weight: bold; color: #10B981;">${monthTotal.toLocaleString()} ر.س</td>
+                            </tr>
+                        </table>
+                    </div>
+                `;
+            });
+
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html dir="rtl" lang="ar">
+                <head>
+                    <title>عرض سعر - زخم</title>
+                    <style>
+                        body { font-family: 'Cairo', sans-serif; padding: 40px; color: #333; line-height: 1.6; }
+                        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid #8B5CF6; padding-bottom: 20px; margin-bottom: 40px; }
+                        .logo { font-size: 40px; font-weight: 900; color: #8B5CF6; text-decoration: none; }
+                        .total-box { background: #f9f9f9; padding: 30px; border-radius: 20px; text-align: center; margin-top: 40px; border: 2px solid #8B5CF6; }
+                        .savings { color: #10B981; font-weight: bold; font-size: 1.2rem; }
+                        .footer { margin-top: 50px; font-size: 12px; color: #777; text-align: center; border-top: 1px solid #eee; padding-top: 20px; }
+                        @media print { .btn-print { display: none; } }
+                        .btn-print { background: #8B5CF6; color: white; border: none; padding: 10px 25px; border-radius: 10px; cursor: pointer; font-size: 16px; margin-bottom: 20px; }
+                    </style>
+                    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+                </head>
+                <body>
+                    <button class="btn-print" onclick="window.print()">طباعة الآن</button>
+                    <div class="header">
+                        <div>
+                            <div class="logo">زخم</div>
+                            <div style="font-weight: bold;">للحلول والخدمات الرقمية</div>
+                        </div>
+                        <div style="text-align: left;">
+                            <div style="font-weight: bold; font-size: 1.5rem;">عرض سعر تقديري</div>
+                            <div>التاريخ: ${new Date().toLocaleDateString('ar-SA')}</div>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-bottom: 40px;">
+                        <p>عزيزنا العميل،</p>
+                        <p>بناءً على اختياركم للخدمات، إليكم تفاصيل العرض السعري المقترح من <strong>زخم</strong> لضمان أفضل نتائج لنمو مشروعكم:</p>
+                    </div>
+
+                    ${content}
+
+                    <div class="total-box">
+                        <div style="font-size: 1.2rem; margin-bottom: 10px;">الإجمالي الكلي للعقد التقديري</div>
+                        <div style="font-size: 3rem; font-weight: 900; color: #8B5CF6;">${grandTotal.toLocaleString()} ر.س</div>
+                        ${totalSavings > 0 ? `<div class="savings">مجموع الخصومات الممنوحة: ${totalSavings.toLocaleString()} ر.س</div>` : ''}
+                    </div>
+
+                    <div class="footer">
+                        هذا العرض تم توليده آلياً ويخضع للشروط والأحكام المبرمة في العقد النهائي. العرض صالح لمدة 15 يوماً.
+                        <br>www.zakhm.sa
+                    </div>
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+        }
+
+        render();
+    </script>
+</body>
+</html>
